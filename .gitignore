@@ -1,0 +1,22 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated results
+results/
+
+# macOS / editor
+.DS_Store
+.vscode/
+
+# Coverage / temporary files
+.coverage
+htmlcov/
+*.log
