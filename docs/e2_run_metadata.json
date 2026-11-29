@@ -1,0 +1,21 @@
+{
+  "seed": 2026,
+  "sizes": [
+    512,
+    2048,
+    4096,
+    8192
+  ],
+  "repeats": 7,
+  "warmups_per_method": 2,
+  "python": "3.11.9",
+  "platform": "macOS-15.7.4-arm64-arm-64bit",
+  "machine": "arm64",
+  "processor": "arm",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "scipy_method": "auto, mode=full, centered and normalized",
+  "timing_unit": "milliseconds",
+  "timing_includes": "computation, function-call and input-validation overhead",
+  "timing_excludes": "input generation, import, plot and file I/O"
+}

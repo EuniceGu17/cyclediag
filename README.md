@@ -1,60 +1,60 @@
 # CycleDiag
 
-**Reliable and Efficient Diagnostics for Cyclical SG-MCMC**
+**Reliable and Efficient Diagnostics for Cyclical SG-MCMC**  
+STATS 607 Advanced Statistical Computing — final project
 
-CycleDiag is a lightweight Python package for investigating **autocorrelation (ACF)** and **effective sample size (ESS)** estimation in cyclical stochastic-gradient MCMC research. It grew out of two inconsistent ESS implementations in the [`partial_bnn`](https://github.com/EuniceGu17/partial_bnn) research codebase.
+CycleDiag is a lightweight, CPU-friendly Python toolkit for investigating autocorrelation (ACF) and effective sample size (ESS) calculations motivated by inconsistent implementations in [EuniceGu17/partial_bnn](https://github.com/EuniceGu17/partial_bnn). The work evaluates statistical estimation conventions and computational efficiency; it does **not** introduce a new MCMC sampler or provide a convergence guarantee.
 
-> **Project status (November 27, 2026):** E0 ACF implementation and E1 ESS/simulation implementations are in the repository. The developer reports all **24 tests passing locally**. E1 experiment scripts are available; the final R=500 run and its accompanying metadata should be verified before reporting numerical results. E2 benchmarking, E3 cycle-aware analysis, and E4 research integration are next.
+> **Status (November 28, 2026):** E0 numerical ACF implementation and E1 ESS simulation are completed; all 24 E0+E1 tests reportedly passed locally. The E1 **R=500** experiment is documented by committed [summary](docs/e1_ess_summary.csv), [metadata](docs/e1_run_metadata.json), and [figure](docs/e1_ess_ratio_vs_phi.png). E2 is the next implementation milestone. E3 cycle-aware analysis, E4 research-loop integration, and the self-contained demo remain future work.
 
-## Scope and research questions
+## Research questions
 
-1. **Statistical reliability:** How do the ACF lag cap and stopping rule affect ESS estimates, especially for highly correlated AR(1) samples?
-2. **Computational efficiency:** When does FFT-based ACF improve runtime over direct correlation and SciPy's automatic selection?
-3. **Cycle-aware interpretation:** How does between-cycle variation change the interpretation of pooled versus segment-level diagnostics?
-
-The project **does not** implement a new sampler, train a BNN, or claim that ESS proves cSG-MCMC convergence.
+1. **ESS reliability:** How do ACF truncation and stopping rules change ESS estimates, especially for strongly autocorrelated sequences?
+2. **ACF efficiency:** When do custom FFT and direct `np.dot` ACF calculations outperform each other, and how do they compare to SciPy's `correlate(method="auto")`?
+3. **Cycle-aware interpretation:** How does between-cycle variation affect naïvely pooled ACF and descriptive pseudo-ESS relative to within-cycle diagnostics?
 
 ## Installation
 
-Tested development workflow (macOS/Linux, Python 3.10–3.12):
+Use Python 3.10–3.12 on macOS/Linux. Main experiments require only CPU.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 make install
+make test
 ```
 
-`make install` installs the local package in editable mode with development dependencies declared in `pyproject.toml`. The present `requirements.txt` uses `-e .[dev]` and is **not yet a fully locked dependency snapshot**; final versions will be recorded before submission.
+The current `requirements.txt` contains `-e .[dev]`, not a frozen lockfile. The final reproducibility check will record tested exact package versions.
 
 ## Quick start
 
 ```python
 import numpy as np
-from cyclediag import acf_direct, acf_fft, ess_geyer
-from cyclediag import simulate_ar1_batch
+from cyclediag import acf_direct, acf_fft, ess_geyer, simulate_ar1_batch
 
 x = simulate_ar1_batch(n=1000, phi=0.9, n_rep=1, seed=2026)[0]
-
 rho_direct = acf_direct(x, max_lag=100)
 rho_fft = acf_fft(x, max_lag=100)
-print("Largest ACF discrepancy:", np.max(np.abs(rho_direct - rho_fft)))
-print("Geyer ESS (sqrt-N cap):", ess_geyer(x, max_lag=int(np.sqrt(len(x)))))
-print("Geyer ESS (full available ACF):", ess_geyer(x))
+print("ACF max error:", np.max(np.abs(rho_direct-rho_fft)))
+print("Geyer ESS (sqrt-N lag cap):", ess_geyer(x, max_lag=int(np.sqrt(x.size))))
+print("Geyer ESS (full candidate ACF):", ess_geyer(x))
 ```
 
-## Current components
+`acf.py` uses a shared centered, fixed-N normalization convention in the direct and FFT implementations. `legacy.py` preserves two existing ESS estimator behaviors for comparison; it is **not** the recommended user-facing estimator.
+
+## Implemented source modules
 
 | File | Purpose |
 | --- | --- |
-| `src/cyclediag/acf.py` | Direct (`np.dot`) and zero-padded FFT autocorrelation with matched normalization |
-| `src/cyclediag/legacy.py` | Behavior-preserving adapters for two ESS estimators from `partial_bnn` |
-| `src/cyclediag/ess.py` | Single-chain Geyer-style initial-positive/monotone ESS estimator |
-| `src/cyclediag/simulation.py` | Stationary AR(1) simulation (`scipy.signal.lfilter`), finite-N and Monte Carlo ESS references |
-| `experiments/e1_ess_comparison.py` | E1 simulation, summary CSVs, metadata JSON, and comparison figure |
-| `tests/` | Correctness, regression, invalid-input, and simulation checks |
+| `src/cyclediag/acf.py` | Direct `np.dot` ACF and zero-padded FFT ACF |
+| `src/cyclediag/legacy.py` | Regression-tested legacy Geweke/Dense ESS adaptations |
+| `src/cyclediag/ess.py` | Single-chain Geyer-style ESS estimator |
+| `src/cyclediag/simulation.py` | Vectorized stationary AR(1), analytic/Monte Carlo ESS references |
+| `experiments/e1_ess_comparison.py` | E1 AR(1) simulation, summary and figure |
+| `tests/` | E0/E1 numerical, regression, input validation and simulation tests |
 
-The placeholder modules for cycle-aware diagnostics and plotting will be implemented in subsequent phases.
+E2 will add `experiments/e2_acf_benchmark.py` and `tests/test_e2_benchmark.py`. E3 will fill the currently placeholder modules for cycle analysis and a high-level `diagnose()` interface.
 
 ## Testing
 
@@ -64,114 +64,107 @@ make test
 python -m pytest -v
 ```
 
-The development checkpoint is **24 locally reported passing tests**, including E0 ACF and E1 legacy ESS, Geyer ESS, and AR(1) simulation tests. Re-run the command to confirm results in your own environment.
+**Current local-reported checkpoint:** 24 E0/E1 tests passed. The repository does not yet have CI verification; re-run tests in your own environment.
 
-## E1 — ESS estimation comparison
+## E1 — ESS estimation comparison (completed)
 
-### Experiment design
+Stationary Gaussian AR(1) simulations used `phi` in `{0,0.5,0.9,0.95,0.99}`, `N` in `{1000,5000}`, and **500 independent replications per setting**, with master seed **2026**. The committed [run metadata](docs/e1_run_metadata.json) records Python **3.11.9**, macOS ARM64, NumPy **2.4.6**, SciPy **1.17.1**, and pandas **3.1.1**.
 
-Generate stationary Gaussian AR(1) sequences with:
+**Four methods:**
 
-- `phi` in `{0, 0.5, 0.9, 0.95, 0.99}`
-- `N` in `{1000, 5000}`
-- `R=50` for a pilot and `R=500` for the final run
-- recorded random seeds for repeatability
+- `legacy_geweke`: first-negative-ACF stopping with default `sqrt(N)` lag cap;
+- `legacy_dense`: original paired-lag stopping with default `sqrt(N)` cap;
+- `geyer_capped`: initial-positive/monotone Geyer-style rule, with `sqrt(N)` available-lag cap;
+- `geyer_full`: **same Geyer rule**, using a full candidate ACF computed by FFT.
 
-Compare four approaches:
+The controlled contrast is `geyer_capped` vs. `geyer_full`: the estimator/stopping rule is held fixed while the additional lag restriction changes. Computing the full candidate ACF **does not** mean blindly summing all sample autocorrelations.
 
-| Method | Description |
-| --- | --- |
-| `legacy_geweke` | First-negative-ACF stopping with the original square-root-N lag cap |
-| `legacy_dense` | Original paired-lag stopping with the original square-root-N lag cap |
-| `geyer_capped` | Standardized Geyer rule with an additional square-root-N lag cap |
-| `geyer_full` | Same Geyer rule with the complete *available* ACF (FFT) |
-
-The controlled comparison is **`geyer_capped` vs. `geyer_full`**: it holds the ESS stopping rule fixed and changes only the available maximum lag. The two legacy methods also differ in pairing, clipping, and boundary conventions.
-
-For stationary AR(1), the main theoretical reference is the **finite-sample variance-based ESS**:
+For stationary AR(1), the main reference is the finite-N variance-based ESS:
 
 $$
 \operatorname{ESS}_{N,\mathrm{exact}}
-= \frac{N}{1+2\sum_{k=1}^{N-1}\left(1-\frac{k}{N}\right)\phi^k}.
+=\frac{N}{1+2\sum_{k=1}^{N-1}(1-k/N)\phi^k}.
 $$
 
-The large-sample approximation is $N(1-\phi)/(1+\phi)$. A Monte Carlo reference based on the variance of replicate means is additionally reported, but it is *estimated*, not exact.
+The figure plots `estimated ESS / finite-N theoretical ESS` across scenarios.
 
-### Run the pilot
+![E1 ESS estimator comparison](docs/e1_ess_ratio_vs_phi.png)
 
-```bash
-make e1-pilot
-```
+### Selected observed E1 results (R=500)
 
-Inspect the figure, summary, and recorded configuration:
+| Setting | Method | Median ESS | Median / finite-N reference |
+| --- | --- | ---: | ---: |
+| N=1,000, φ=0.99 | Legacy Geweke | 19.91 | 3.57 |
+| N=1,000, φ=0.99 | Legacy Dense | 20.42 | 3.66 |
+| N=1,000, φ=0.99 | Geyer Capped | 19.91 | 3.57 |
+| N=1,000, φ=0.99 | **Geyer Full** | **9.52** | **1.71** |
+| N=5,000, φ=0.99 | Legacy Geweke | 51.19 | 2.00 |
+| N=5,000, φ=0.99 | Legacy Dense | 51.19 | 2.00 |
+| N=5,000, φ=0.99 | Geyer Capped | 51.68 | 2.02 |
+| N=5,000, φ=0.99 | **Geyer Full** | **30.34** | **1.18** |
 
-```bash
-open results/figures/e1_ess_ratio_vs_phi.png  # macOS
-python - <<'PY'
-import pandas as pd
-p = 'results/tables/e1_ess_summary.csv'
-s = pd.read_csv(p)
-print(s[(s.n == 1000) & (s.phi == 0.99)][['method', 'median_ess', 'median_ratio']])
-print('Scenarios:', s.groupby(['n', 'phi']).ngroups)
-PY
-cat results/tables/e1_run_metadata.json
-```
+*Source: [committed E1 summary](docs/e1_ess_summary.csv). Displayed values are medians across 500 replications, not single-run ESS values.*
 
-### Run the final simulation
+**Interpretation:** The fixed `sqrt(N)` cap coincides with substantial ESS overestimation for highly dependent AR(1) sequences. Removing this additional cap while retaining the same Geyer stopping rule reduces the discrepancy in these settings. The full-lag Geyer estimate **still** shows finite-sample error and is not universally unbiased. For weaker dependence (e.g. φ=0.5), all four methods are much closer to the finite-N reference.
 
-After validating the pilot:
+### Reproduce E1
 
 ```bash
-make e1-full
+make e1-pilot  # R=50; overwrites E1 outputs with a pilot
+make e1-full   # R=500; overwrites E1 outputs with the final configuration
 ```
 
-Check that `results/tables/e1_run_metadata.json` records `"reps": 500`. The full run overwrites the pilot's E1 output files. Review the raw results for missing/nonfinite ESS estimates before interpreting medians.
+`results/` is ignored by Git. The `docs/` folder retains a small, version-controlled E1 figure, summary CSV and metadata JSON. Raw E1 estimates and the Monte Carlo reference CSV are regenerated locally by the script.
 
-Generated outputs (ignored by Git):
+## E2 — ACF performance benchmarking (next milestone)
+
+**Goal:** benchmark algorithms that compute the **same statistical quantity**. Always check numerical equality before timing. There are two *separate* comparisons:
+
+1. **Full lag:** custom direct `np.dot`, custom zero-padded NumPy FFT, and centered/normalized `scipy.signal.correlate(method="auto")`; `N={512,2048,4096,8192}`, `max_lag=N-1`.
+2. **Limited lag:** custom direct and custom FFT at `L={10,50,floor(sqrt(N)),N-1}` (deduplicated). The SciPy `mode="full"` API computes all lags before slicing, so it is *not* represented as a limited-lag method.
+
+After installing the E2 patch:
+
+```bash
+make test
+make e2-pilot      # quick, N=256/1024, 3 timed repeats
+make e2-full       # N=512/2048/4096/8192, >=7 timed repeats
+# make benchmark   # same as make e2-full
+```
+
+The benchmark records median runtime, IQR, max numerical difference, seed, hardware architecture and package versions. Data generation, file I/O and plots are excluded from timed kernels.
+
+The required E2 outputs (not yet measured in this repository) are:
 
 ```text
-results/
-├── figures/e1_ess_ratio_vs_phi.png
-└── tables/
-    ├── e1_ess_raw.csv
-    ├── e1_ess_references.csv
-    ├── e1_ess_summary.csv
-    └── e1_run_metadata.json
+results/figures/acf_full_lag_runtime.png
+results/figures/acf_limited_lag_runtime.png
+results/tables/e2_benchmark_results.csv
+results/tables/e2_speedup_summary.csv
+results/tables/e2_run_metadata.json
 ```
 
-To keep a reproducible, small snapshot for the README/report **after confirming the final run**, copy selected artifacts into the tracked `docs/` folder:
+**Do not report a speedup before the MacBook run.** After E2, copy only verified figures, summary and metadata into `docs/` and record empirical results in `REFLECTION.md`.
 
-```bash
-cp results/figures/e1_ess_ratio_vs_phi.png docs/e1_ess_ratio_vs_phi.png
-cp results/tables/e1_run_metadata.json docs/e1_run_metadata.json
-cp results/tables/e1_ess_summary.csv docs/e1_ess_summary.csv
-```
+## Remaining steps
 
-The repository currently contains `docs/e1_ess_ratio_vs_phi.png`; its run parameters must be checked against the final metadata before it is labeled as a final R=500 result.
+- **E3:** cycle-aware dose–response using `mu_c = delta * [-3,-1,1,3]` and `delta={0,0.25,0.5,1}` while holding within-cycle AR(1) fluctuations fixed. Clearly label pooled ESS on mean-shifted, nonstationary sequences as *descriptive pseudo-ESS*.
+- **E4:** demonstrate a lightweight return to actual Partial BNN research: an already saved `dense_trace.csv` **or** a small, tested integration in `partial_bnn`.
+- **Final:** `diagnose()` API, CPU-only notebook demo, 1–3 page final report and 5-minute presentation.
 
-![ESS estimates across AR(1) settings](docs/e1_ess_ratio_vs_phi.png)
+## Statistical and software limitations
 
-**Interpretation:** A ratio $\widehat{\operatorname{ESS}}/\operatorname{ESS}_{N,\mathrm{exact}}$ above one means overestimation relative to this finite-sample reference in that simulation setting. Results on AR(1) alone do not establish validity for time-varying cSG-MCMC trajectories.
+- ESS is not proof of convergence; stationarity and weak-dependence assumptions matter, especially for time-varying cSG-MCMC.
+- FFT improves computation of candidate autocorrelations; it does not eliminate uncertainty or the statistical truncation problem.
+- Comparison with original legacy estimators changes more than a lag cap; only the Geyer capped/full pair isolates that cap.
+- E1 AR(1) findings do not automatically establish behavior of high-dimensional neural-network chains.
+- Dependencies are not yet fully version-pinned; formal end-to-end fresh-environment reproduction remains a final-stage task.
 
-## Planned next milestones
+## Legacy implementation provenance
 
-- **E2:** Direct vs. FFT vs. `scipy.signal.correlate(method="auto")` benchmark with matched normalization and identical lag ranges.
-- **E3:** Cycle-aware dose–response experiment with $\mu_c=\delta\{-3,-1,1,3\}$ and $\delta\in\{0,0.25,0.5,1\}$; compare pooled descriptive pseudo-ESS and within-cycle ESS.
-- **E4:** Research loop closure: use an existing Partial BNN dense trace or make and test a small integration back into `partial_bnn`.
-- **Final deliverables:** `examples/demo.ipynb`, a concise report, and an in-class presentation.
-
-## Limitations
-
-- Classical single-chain ESS uses stationarity/weak-dependence assumptions. It is **not a convergence certificate** for cyclical SG-MCMC.
-- Computing all sample ACF lags by FFT does **not** eliminate uncertainty or truncation choices in ESS estimation: the Geyer procedure still applies a data-driven stopping rule.
-- ACF of pooled, nonstationary, mean-shifted segments can be misleading. E3 will label such a result as a **descriptive pseudo-ESS**, not a valid global ESS.
-- `legacy.py` is for reproducible comparisons, not a recommended estimator.
-
-## Provenance
-
-The legacy estimators are adapted from [`EuniceGu17/partial_bnn`](https://github.com/EuniceGu17/partial_bnn), pinned commit [`22a600fe5d0d5fd638deb51dbee784f93efbf8e0`](https://github.com/EuniceGu17/partial_bnn/commit/22a600fe5d0d5fd638deb51dbee784f93efbf8e0):
+`src/cyclediag/legacy.py` adapts implementations in [`partial_bnn` at commit `22a600fe5d0d5fd638deb51dbee784f93efbf8e0`](https://github.com/EuniceGu17/partial_bnn/commit/22a600fe5d0d5fd638deb51dbee784f93efbf8e0):
 
 - `experiments/geweke_diagnostics.py`
 - `experiments/analyze_dense_csgmcmc_trace.py`
 
-The original behavior and the adapter for the dense script's module-level `max_lag` are documented in `src/cyclediag/legacy.py`.
+The latter's global `max_lag` dependency was adapted into an explicit local value while preserving the original default behavior.
