@@ -43,52 +43,19 @@ $$
 
 Speedup above 1 means FFT was faster **for the tested workload**; below 1 means direct was faster.
 
-## Step-by-step local commands
+## Reproduce the completed E2 benchmark
 
-From the existing `cyclediag` repo root, with `.venv` activated:
+All E2 source files and tests are already part of this repository. From the repository root, install the package as documented in `README.md`, then run:
 
 ```bash
-# 1. Copy the patch's E2 script, test file, and Makefile to matching paths.
-git status --short
-
-# 2. Run all previous and new tests.
 make test
-python -m pytest tests/test_e2_benchmark.py -v
-
-# 3. Verify the experimental pipeline with a tiny workload.
-make e2-pilot
-ls -lh results/figures results/tables
-cat results/tables/e2_run_metadata.json
-
-# 4. Run the full, 7-repeat benchmark.
 make e2-full
-
-# 5. Inspect the full-lag result and the crossover patterns.
 open results/figures/acf_full_lag_runtime.png
 open results/figures/acf_limited_lag_runtime.png
-python - <<'PY'
-import pandas as pd
-s = pd.read_csv('results/tables/e2_speedup_summary.csv')
-print(s[s.scope == 'full_lag'].round(3).to_string(index=False))
-print('\nLimited-lag, L=10:')
-print(s[(s.scope == 'limited_lag') & (s.max_lag == 10)].round(3).to_string(index=False))
-PY
-
-# 6. Only after review, copy a small, version-controlled result snapshot.
-cp results/figures/acf_full_lag_runtime.png docs/e2_acf_full_lag_runtime.png
-cp results/figures/acf_limited_lag_runtime.png docs/e2_acf_limited_lag_runtime.png
-cp results/tables/e2_speedup_summary.csv docs/e2_speedup_summary.csv
-cp results/tables/e2_run_metadata.json docs/e2_run_metadata.json
-
-# 7. Record actual findings in REFLECTION, then commit/push.
-make test
-git diff --stat
-git add README.md REFLECTION.md Makefile experiments/e2_acf_benchmark.py tests/test_e2_benchmark.py docs/
-git commit -m 'Benchmark direct FFT and SciPy autocorrelation methods'
-git push origin main
+python -c "import pandas as pd; s=pd.read_csv('results/tables/e2_speedup_summary.csv'); print(s.round(3).to_string(index=False))"
 ```
 
-**Important:** `make e2-pilot` and `make e2-full` produce identical filenames and overwrite one another. If you run the pilot AFTER the full benchmark, rerun the full benchmark before copying results to `docs/`.
+The canonical seven-repeat results are already archived in `docs/e2_speedup_summary.csv`, `docs/e2_run_metadata.json`, and the figures. New measurements under `results/` may vary with hardware and machine load. Running `make e2-pilot` after `make e2-full` overwrites the **local generated** full-run results because the two commands use the same filenames; the committed `docs/` snapshots are unaffected.
 
 ## Inspect artifacts
 

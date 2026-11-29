@@ -2,7 +2,7 @@
 
 ## Purpose and scientific scope
 
-E0–E3 have shown that the package performs reproducible ACF/ESS comparisons and handles cycle metadata. **E4 closes the loop with the user's existing research.** The recommended route is to load an already saved `dense_trace.csv` from `partial_bnn`, compute side-by-side legacy and CycleDiag ESS summaries, and save a small figure and metadata snapshot. It does not train a model or require a GPU.
+E0–E3 have shown that the package performs reproducible ACF/ESS comparisons and handles cycle metadata. **E4 closes the loop with the existing research.** The completed workflow loads an already saved `dense_trace.csv` from `partial_bnn`, compute side-by-side legacy and CycleDiag ESS summaries, and save a small figure and metadata snapshot. It does not train a model or require a GPU.
 
 **Important:** This is descriptive analysis of sampling-phase traces. The CSV was produced by a time-varying cSG-MCMC schedule; conventional ESS is **not** a convergence proof. There is no exact theoretical ESS for these observed parameter trajectories, so differences between legacy and Geyer estimates are *not* evidence that one method is statistically correct.
 
@@ -18,19 +18,17 @@ From `EuniceGu17/partial_bnn`, `experiments/cifar_csgmcmc_dense_diagnostics.py`:
 
 The E4 adapter uses the documented recorder behavior to construct `meta = {'cycle': cycle_index, 'phase': 'sampling'}`. It rejects CSVs spanning multiple cycles instead of falsely claiming a cycle-aware multi-cycle analysis.
 
-## Step 1. Add the patch to the existing CycleDiag repo
+## Step 1. Install and verify the committed CycleDiag repository
 
-From the actual local repo root, after confirming your working tree is clean:
+The E4 adapter, its tests, and the real-trace summaries are **already included** in the current repository. From its root:
 
 ```bash
-git pull --ff-only origin main
-git status --short
-# Copy the files in this patch to their corresponding paths.
+make install
 python -m pytest tests/test_e4_real_trace.py -v
 make test
 ```
 
-The `test_e4_real_trace.py` fixture uses a **synthetic CSV with the real recorder's column schema**. Passing this test verifies the interface, but does not constitute real-data validation.
+The E4 tests use synthetic CSV fixtures with the original recorder's field schema; they test the adapter but are not a substitute for actual real-trace evidence, which is separately committed under `docs/e4_*`.
 
 ## Step 2. Locate an existing real dense trace
 
@@ -122,26 +120,21 @@ Suggested presentation description:
 
 > I connected the diagnostic package back to existing sampling-phase parameter traces from my Partial BNN research. The pipeline reproduced the legacy and standardized ESS summaries and visualized their autocorrelation. This demonstrates practical integration, while the estimates remain descriptive because the cyclical algorithm uses a changing learning rate.
 
-## Step 6. Commit only reviewed E4 evidence
+## Step 6. Inspect the already-committed E4 evidence
 
-```bash
-# Only after actually running the real trace and reviewing the outputs:
-cp results/e4/e4_ess_comparison.png docs/e4_ess_comparison.png
-cp results/e4/e4_trace_acf_examples.png docs/e4_trace_acf_examples.png
-cp results/e4/e4_real_trace_summary.csv docs/e4_real_trace_summary.csv
-cp results/e4/e4_run_metadata.json docs/e4_run_metadata.json
+The real research-data analysis has been completed and its reviewed outputs are available:
 
-# Review before commit; do NOT add the raw dense_trace.csv.
-git status --short
-make test
-git add README.md REFLECTION.md Makefile experiments/e4_real_trace.py \
-    tests/test_e4_real_trace.py docs/E4_GUIDE.md docs/e4_*.png \
-    docs/e4_real_trace_summary.csv docs/e4_run_metadata.json
-git commit -m 'Apply CycleDiag to existing Partial BNN sampling traces'
-git push origin main
+```text
+docs/e4_real_trace_summary.csv
+docs/e4_ess_comparison.png
+docs/e4_trace_acf_examples.png
+docs/e4_run_metadata.json
+docs/research_integration.md
 ```
 
-The `README.md` and `REFLECTION.md` files supplied with the starter patch **do not** claim real-data E4 completion; add the observed findings after the actual run.
+The original remote GPU trace was independently checked using SHA-256 and matched the analyzed input digest exactly (**PASS**, November 29, 2026). This verifies input identity but cannot establish statistical convergence or an unknown true ESS.
+
+If E4 is rerun with the private raw CSV, compare the new results and source SHA-256 to the committed summary before replacing any verified files. Do **not** commit the raw training data by default. Modification of the original `partial_bnn` training code is not required for the completed real-data application.
 
 ## Fallback when no real CSV exists
 

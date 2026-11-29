@@ -1,6 +1,6 @@
 # E3 — Cycle-aware dose–response: method, implementation, interpretation
 
-This document describes the implemented E3 cycle-aware dose–response experiment, including its statistical design, reproducibility workflow, and interpretation limits. Verified results are available in `docs/e3_summary.csv` and the accompanying figures. The patch has been checked independently but must be run and reviewed in the user's Mac repository. Keep E2 results and source files unchanged.
+This guide documents the completed E3 cycle-aware dose–response experiment, its implementation, and its interpretation limits. The verified R=50 outputs are committed as `docs/e3_summary.csv`, `docs/e3_run_metadata.json`, and the accompanying figures.
 
 ## Research question
 
@@ -56,63 +56,21 @@ The plot does **not** establish a universal functional relationship between the 
 
 The API currently accepts one selected parameter trace at a time, not an entire high-dimensional parameter tensor.
 
-## Local setup and execution
+## Reproducing the completed E3 experiment
 
-Copy the files included in the patch into the corresponding paths inside the existing `cyclediag` repository, after checking your working tree is clean:
+From the repository root with dependencies installed as described in `README.md`, run:
 
 ```bash
-git pull --ff-only origin main
-git status --short
-# Copy the patch files as instructed in PATCH_NOTES.md.
 make test
-python -m pytest tests/test_segmentation.py tests/test_diagnostics.py tests/test_e3_experiment.py -v
-make e3-pilot
-```
-
-Pilot parameters: `R=6`, `cycle_length=120`, `phi=0.3`. Verify the CSV/figure paths, the dose levels, the variance identity, the explicit warnings, and the paired control values. **Do not interpret pilot medians as finalized estimates.**
-
-Then:
-
-```bash
 make e3-full
 open results/figures/e3_dose_response.png
 open results/figures/e3_trace_example.png
-cat results/tables/e3_run_metadata.json
-python - <<'PY'
-import pandas as pd
-x=pd.read_csv('results/tables/e3_summary.csv')
-print(x[['delta','between_share_median','pooled_ratio_median',
-         'pooled_ratio_q25','pooled_ratio_q75','per_cycle_ratio_median',
-         'valid_count']].to_string(index=False))
-PY
+python -c "import pandas as pd; s=pd.read_csv('results/tables/e3_summary.csv'); print(s.round(4).to_string(index=False))"
 ```
 
-Full default: `R=50`, 4 cycles of 500 AR(1) observations, `phi=0.3`, the four delta levels, seed `2026`. The full run **overwrites** pilot output names.
+The completed full run uses **R=50**, four cycles of 500 observations, `phi=0.3`, dose levels `{0,0.25,0.5,1}`, and seed `2026`. Results are saved under the ignored `results/` directory; the verified original run is preserved under `docs/`. A pilot (`make e3-pilot`) uses **R=6** and 120 observations per cycle. It writes to the same local output filenames, so running it **after** the full run overwrites the local E3 results; run `make e3-full` again if needed.
 
-Outputs:
-
-```text
-results/figures/e3_dose_response.png
-results/figures/e3_trace_example.png
-results/tables/e3_raw.csv
-results/tables/e3_summary.csv
-results/tables/e3_run_metadata.json
-results/tables/e3_diagnostic_example.csv
-```
-
-Only after inspecting the full local run, copy a compact snapshot into `docs/` and update the E3 status in README / REFLECTION:
-
-```bash
-cp results/figures/e3_dose_response.png docs/e3_dose_response.png
-cp results/figures/e3_trace_example.png docs/e3_trace_example.png
-cp results/tables/e3_summary.csv docs/e3_summary.csv
-cp results/tables/e3_run_metadata.json docs/e3_run_metadata.json
-cp results/tables/e3_diagnostic_example.csv docs/e3_diagnostic_example.csv
-make test
-git add README.md REFLECTION.md Makefile src/cyclediag/ experiments/e3_cycle_dose_response.py tests/ docs/
-git commit -m 'Add cycle-aware diagnostic summaries and E3 dose response'
-git push origin main
-```
+No GPU or access to the actual Partial BNN training data is required for E3.
 
 ## Interpreting results for presentation
 
