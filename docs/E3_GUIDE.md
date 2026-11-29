@@ -1,6 +1,6 @@
 # E3 — Cycle-aware dose–response: method, implementation, interpretation
 
-This guide is for the **next**, not-yet-committed CycleDiag development phase. The patch has been checked independently but must be run and reviewed in the user's Mac repository. Keep E2 results and source files unchanged.
+This document describes the implemented E3 cycle-aware dose–response experiment, including its statistical design, reproducibility workflow, and interpretation limits. Verified results are available in `docs/e3_summary.csv` and the accompanying figures. The patch has been checked independently but must be run and reviewed in the user's Mac repository. Keep E2 results and source files unchanged.
 
 ## Research question
 

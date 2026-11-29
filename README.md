@@ -5,7 +5,7 @@ STATS 607 Advanced Statistical Computing — final project
 
 CycleDiag is a lightweight, CPU-friendly Python toolkit for investigating autocorrelation (ACF) and effective sample size (ESS) calculations motivated by inconsistent implementations in [EuniceGu17/partial_bnn](https://github.com/EuniceGu17/partial_bnn). The work evaluates statistical estimation conventions and computational efficiency; it does **not** introduce a new MCMC sampler or provide a convergence guarantee.
 
-> **Status (November 29, 2026):** E0–E3 are complete, and E4 has been applied to an existing Partial BNN dense trace (1,955 saved observations, eight selected parameter entries from final cycle 3). The repository contains E1–E4 result summaries, figures and metadata. The developer reports the full local test suite passing (47 tests in the current repository); there is no GitHub CI verification. **Next:** validate the CPU-only demo in a clean environment, then prepare the five-minute presentation and final report.
+> **Status (November 29, 2026):** All E0–E4 experiments and the real-data research application are complete. The full test suite passed locally (**47 tests**), and the CPU-only demonstration was successfully validated in a clean environment. The original CIFAR-100 / ResNet34 dense trace was checked on the remote GPU server: its SHA-256 matched the analyzed copy (**PASS**). Reproducible results, figures, metadata, and a self-contained notebook are included. The two-page final report has been prepared separately; the five-minute presentation remains. GitHub Actions CI is not configured.
 
 ## Research questions
 
@@ -25,7 +25,24 @@ make install
 make test
 ```
 
-The current `requirements.txt` contains `-e .[dev]`, not a frozen lockfile. The final reproducibility check will record tested exact package versions.
+The current [`requirements.txt`](requirements.txt) contains `-e .[dev]`, not a frozen lockfile; dependency ranges are declared in [`pyproject.toml`](pyproject.toml). The tested environment, clean-install procedure, and E4 file-integrity check are documented in [Environment and Reproducibility](docs/ENVIRONMENT.md). After exporting the package list from the verified environment, its exact installed versions are recorded in [environment_versions.txt](docs/environment_versions.txt). This snapshot is a reference, not a cross-platform lockfile.
+
+### Verified environment and reproducibility
+
+The project was validated in a clean Python environment on macOS ARM64. All **47 tests** passed, and the CPU-only demonstration completed without the original GPU training infrastructure or private research CSV.
+
+- [Environment setup and reproducibility](docs/ENVIRONMENT.md)
+- [Installed versions from the verified environment](docs/environment_versions.txt)
+- [E4 research integration and data provenance](docs/research_integration.md)
+
+To run the public demo after installation:
+
+```bash
+make test
+make demo
+```
+
+`make demo` writes `results/demo_executed.ipynb`. The published E1–E4 figures and summaries correspond to the full experiments; the notebook uses smaller, CPU-friendly demonstrations. The original research CSV is not needed for the public demo.
 
 ## Quick start
 
@@ -210,7 +227,7 @@ The E4 adapter was applied to previously saved sampling-phase output from a CIFA
 outputs/cifar100_csgmcmc_ResNet34_dense_diag/final_cycle_diagnostics/dense_trace.csv
 ```
 
-The version-controlled [E4 metadata](docs/e4_run_metadata.json) identifies the **analyzed copy** as `cyclediag_real_dense_trace.csv` with SHA-256 `1b808e450820d7bf3ce0b3009f7bfb04b3342d0d8e46079b9492e097064abe4e`. To establish byte-for-byte correspondence to the original path, compute its SHA-256 locally. The raw CSV is **not committed**.
+The version-controlled [E4 metadata](docs/e4_run_metadata.json) identifies the **analyzed copy** as `cyclediag_real_dense_trace.csv` with SHA-256 `1b808e450820d7bf3ce0b3009f7bfb04b3342d0d8e46079b9492e097064abe4e`. The original file was independently checked on the remote GPU server, and its SHA-256 matched this recorded checksum exactly (**PASS**). See [research integration notes](docs/research_integration.md) for the provenance and verification procedure. The raw CSV is **not committed**.
 
 - **Data:** 1,955 saved observations from the **sampling phase of final cycle index 3** (index is zero-based), with eight selected individual parameter entries from the `conv1`, `layer1.0.conv1`, and `layer2.0.conv1` tensors.
 - **Workflow:** `experiments/e4_real_trace.py` loads and validates the recorded schema, calls the shared `diagnose()` API, and produces legacy Geweke/Dense, Geyer Capped, and Geyer Full ESS summaries, diagnostic plots and provenance metadata.
@@ -252,13 +269,18 @@ make test
 make demo
 ```
 
-`make demo` executes the notebook and writes `results/demo_executed.ipynb`. The demo uses small test workloads, not the full R=500 E1 or seven-repeat E2 benchmarking protocol. The published full-results CSVs remain the source of record. Confirm notebook runtime and outputs on the final clean-environment audit.
+`make demo` executes the notebook and writes `results/demo_executed.ipynb`. The notebook was successfully executed in a clean, CPU-only environment. It uses small test workloads, not the full R=500 E1 or seven-repeat E2 benchmarking protocol; the published full-results CSVs remain the source of record. Execution time depends on the machine and has not been recorded here.
 
-## Remaining steps
+## Final verification and submission
 
-- Execute `make demo` in a fresh CPU-only virtual environment, and document the actual runtime and tested package versions.
-- Optionally compare the original CSV hash to the saved E4 metadata, if the original file remains available.
-- Prepare the five-slide, five-minute presentation and a 1–3 page `report-GU.pdf` using the E1–E4 results and limitations.
+- **Statistical experiments:** E0–E4 completed, with committed summaries, figures, and run metadata.
+- **Tests:** All 47 tests passed in the development and clean verification environments (local verification; no GitHub CI run is claimed).
+- **CPU-only demonstration:** `examples/demo.ipynb` executed successfully in a clean environment with `make demo`.
+- **Research data integrity:** Original Partial BNN `dense_trace.csv` verified against the E4 analyzed copy with SHA-256 (**PASS**).
+- **Final report:** Two-page `report-GU.pdf` prepared separately; it is not required by the notebook or Python package.
+- **Presentation:** Five-minute presentation and Q&A remain to be delivered.
+
+The public package can be checked with `make install`, `make test`, and `make demo`. The real E4 results can be regenerated separately only when the private source CSV is available. E2 timing figures are hardware-dependent; ESS values on real sampling traces are descriptive rather than convergence guarantees.
 
 ## Statistical and software limitations
 
@@ -266,7 +288,7 @@ make demo
 - FFT improves computation of candidate autocorrelations; it does not eliminate uncertainty or the statistical truncation problem.
 - Comparison with original legacy estimators changes more than a lag cap; only the Geyer capped/full pair isolates that cap.
 - E1 AR(1) findings do not automatically establish behavior of high-dimensional neural-network chains.
-- Dependencies are not yet fully version-pinned; formal end-to-end fresh-environment reproduction remains a final-stage task.
+- Dependencies use compatible version ranges; `docs/environment_versions.txt` records one tested environment snapshot rather than guaranteeing identical builds or timings on other platforms.
 
 ## Legacy implementation provenance
 

@@ -9,13 +9,31 @@
 - Raw CSV is not included in this repository. Results are recorded under `docs/e4_*.csv`, `docs/e4_*.json` and `docs/e4_*.png`.
 - Reported environment: Python 3.11.9, macOS ARM64, NumPy 2.4.6, pandas 3.1.1, SciPy 1.17.1.
 
-To verify the original file is byte-identical to the analyzed copy, run on the machine that holds the original file:
+## Original research data integrity verification
+
+### Status: VERIFIED — November 29, 2026.
+
+The original research file is stored on the remote GPU server under the Partial BNN repository:
 
 ```bash
-shasum -a 256 /absolute/path/to/partial_bnn/outputs/cifar100_csgmcmc_ResNet34_dense_diag/final_cycle_diagnostics/dense_trace.csv
+outputs/cifar100_csgmcmc_ResNet34_dense_diag/final_cycle_diagnostics/dense_trace.csv
 ```
 
-Compare the digest to the E4 metadata. **This verification has not been independently performed here.**
+The SHA-256 checksum was computed directly on the remote server using:
+
+```bash
+sha256sum outputs/cifar100_csgmcmc_ResNet34_dense_diag/final_cycle_diagnostics/dense_trace.csv
+```
+
+SHA-256:
+
+```bash
+1b808e450820d7bf3ce0b3009f7bfb04b3342d0d8e46079b9492e097064abe4e
+```
+
+The computed checksum exactly matched the value stored in docs/e4_run_metadata.json. The comparison returned PASS, confirming that the original research file and the copy analyzed by CycleDiag are byte-identical.
+
+The verification was performed by the project author on the remote research server. Raw research data are not included in the public repository; only the derived summaries, figures, and provenance metadata are committed.
 
 ## Method and actual data scope
 

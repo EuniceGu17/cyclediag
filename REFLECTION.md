@@ -85,17 +85,28 @@ For N=1,000 and phi=0.99, the median ratio to the finite-N reference decreases f
 - **Interpretation:** E4 establishes practical reuse of CycleDiag on saved real Partial BNN parameter traces and reveals substantial numerical disagreement among ESS conventions. Because no true ESS is known and the saved sampling-phase path may be time-varying, **none of these estimates proves convergence or estimator correctness**. The data include just one final-cycle phase and cannot support a real multi-cycle inference claim.
 - **Lessons learned:** (1) Research integration requires matching the original recorder's metadata semantics, not assuming generic cycle labels. (2) A reusable diagnostic package can analyze research output without coupling itself to GPU training infrastructure. (3) E1 and E4 answer complementary questions: E1 evaluates accuracy under a controlled theory-based model; E4 demonstrates practical relevance but cannot establish ground-truth ESS. (4) File hashing and output metadata make results traceable without publishing raw research data.
 
+## November 29, 2026 — Final reproducibility and data-integrity verification
+
+- **Original-data integrity:** Computed the SHA-256 checksum of the original `dense_trace.csv` on the remote GPU server. The checksum exactly matched the value recorded in `docs/e4_run_metadata.json`, and the verification returned **PASS**.
+- **Clean-environment validation:** Repeated the installation, full test suite, and CPU-only notebook execution in a clean repository environment. The checks completed successfully.
+- **Software verification:** All **47 tests** passed. The demonstration exercises the main CycleDiag functionality without requiring the original GPU training environment or private research data.
+- **Research reproducibility:** The E4 analysis is linked to its original source file through a verified checksum, while the public repository contains only the reviewed derived results and metadata.
+- **Final report:** Prepared the two-page `report-GU.pdf`, summarizing motivation, computational methods, experimental findings, and lessons learned.
+
+**Lessons learned:** Reproducibility requires more than code that runs in the development environment. A clean installation tests whether the documented workflow is sufficient for another user, while a verified file checksum establishes which original research data produced the reported results. Separating raw research data from public derived artifacts also makes the project easier to share without introducing unnecessary dependencies.
+
 ## Remaining reproducibility and deliverables checklist
 
-- [x] E0 implementation and locally reported passing tests.
-- [x] E1 R=500 summary, figure and metadata committed.
-- [x] E2 benchmark code, numerical checks, figures and results committed.
-- [x] E3 segmentation/`diagnose()` and R=50 dose–response outputs committed.
-- [x] E4 saved real-trace summary, figure, metadata and adapter committed.
-- [ ] Verify the original `dense_trace.csv` SHA-256 against E4 metadata when the original file is available.
-- [ ] Execute and validate the CPU-only `examples/demo.ipynb` in a fresh environment; record actual runtime.
-- [ ] Pin/test final dependency versions in a clean environment and confirm all tests.
-- [ ] Prepare the five-minute presentation and 1–3 page final report.
+- [x] E0 implementation and tests.
+- [x] E1 simulation results and metadata.
+- [x] E2 performance benchmarks.
+- [x] E3 cycle-aware diagnostics and results.
+- [x] E4 real Partial BNN trace analysis.
+- [x] Original research data SHA-256 verification.
+- [x] CPU-only demonstration validated in a clean environment.
+- [x] Full test suite passed (47 tests).
+- [x] Final report prepared (`report-GU.pdf`).
+- [ ] Final presentation and Q&A.
 
 ## Real issue log template
 
