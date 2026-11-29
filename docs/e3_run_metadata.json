@@ -1,0 +1,27 @@
+{
+  "seed": 2026,
+  "reps": 50,
+  "phi": 0.3,
+  "cycle_length": 500,
+  "n_cycles": 4,
+  "centers": [
+    -3.0,
+    -1.0,
+    1.0,
+    3.0
+  ],
+  "deltas": [
+    0.0,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "python": "3.11.9",
+  "platform": "macOS-15.7.4-arm64-arm-64bit",
+  "numpy": "2.4.6",
+  "pandas": "3.1.1",
+  "scipy": "1.17.1",
+  "data_status": "synthetic AR(1) sampling segments, not output from cSG-MCMC",
+  "pooled_ess_status": "descriptive pseudo-ESS: nonstationary when cycle means shift",
+  "normalization": "per-replicate delta=0 ESS baseline; paired residual paths"
+}

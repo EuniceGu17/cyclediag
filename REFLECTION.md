@@ -53,18 +53,20 @@ For N=1,000 and phi=0.99, the median ratio to the finite-N reference decreases f
 3. Logging seed, software versions, and a compact summary alongside a figure makes it possible to trace a reported result back to its actual configuration.
 4. Algorithmic acceleration (E2) and statistical estimation improvements (E1) are separate claims and require different evidence.
 
-## E2 — ACF benchmark (work planned; fill in after running)
+### November 28, 2026 — E2: Verified runtime benchmarks
 
-- **Question:** For which trace lengths and requested lag ranges is direct `np.dot` faster, and for which is FFT-based ACF faster?
-- **Full-lag comparison:** custom direct, custom FFT, and SciPy `correlate(method='auto')`, all with identical centering and normalization.
-- **Limited-lag comparison:** custom direct vs. custom FFT; SciPy's full-correlation API is not misleadingly presented as a specialized limited-lag algorithm.
-- **Method:** identical pre-generated arrays, warmups, >=7 timed repetitions for the final run, median elapsed time, correctness assertions, recorded package/platform metadata.
-- **To record:** [actual command, test count, results paths, full-lag speedup by N, small-lag cases where direct is faster, numerical max error, benchmark noise/limitations].
-- **Future lesson learned:** [add only after observing actual implementation or benchmark behavior].
+- **Work:** Implemented a three-way full-lag benchmark of `np.dot` direct ACF, custom padded FFT ACF, and centered/normalized SciPy `correlate(method="auto")`. Added a separate limited-lag comparison to measure when direct computation should be preferred.
+- **Evidence:** Committed [E2 timing summary](docs/e2_speedup_summary.csv) and [metadata](docs/e2_run_metadata.json); 7 timed runs per method and 2 warm-ups, seed 2026. The local `make test` suite passed (30 test cases before E3); no GitHub CI run is available.
+- **Observed full-lag speedups (direct median / FFT median):** N=512: **14.15x**; N=2,048: **38.90x**; N=4,096: **51.54x**; N=8,192: **74.58x**. At N=8,192, median times were **9.8136 ms** (direct) and **0.1316 ms** (FFT).
+- **Important counterexample:** At `max_lag=10`, direct/FFT ratios were **0.65x**, **0.57x**, **0.40x**, **0.29x** at those sizes: direct was faster for short requested lag ranges.
+- **Reason:** Direct ACF costs approximately `O(N L)` when requesting L lags; this FFT implementation performs the full padded transform even for small L, while full-lag direct scales roughly as `O(N^2)` versus `O(N log N)` for FFT.
+- **Methodological choice:** All compared outputs use identical centering and normalization. Numerical equivalence is checked **before** timing. SciPy is a mature reference, not a straw-man limited-lag algorithm.
+- **Limitations:** The timings depend on Mac ARM64 hardware, NumPy/SciPy versions, machine load and function overhead. E2 measures *computational efficiency*, not statistical improvement of ESS estimates.
+- **Lesson learned:** A good optimization study should include workloads where the optimization loses; otherwise a claimed speedup might merely reflect selective benchmarking.
 
-## E3 and E4 (not yet implemented)
+## E3 (implementation patch ready; experiment pending) and E4 (not yet implemented)
 
-- **E3:** Synthetic cycle-aware dose–response with `mu_c = delta * [-3,-1,1,3]`, `delta={0,0.25,0.5,1}`, preserving within-cycle residual paths. Pooled mean-shifted ESS must be labeled descriptive pseudo-ESS, not formal global ESS.
+- **E3 (next):** Synthetic cycle-aware dose–response with `mu_c = delta * [-3,-1,1,3]`, `delta={0,0.25,0.5,1}`, preserving within-cycle residual paths. Report between-cycle variance share, pooled descriptive pseudo-ESS and per-cycle ESS without claiming validity as a global ESS. To record after running: test count, settings, plotted medians/IQRs, observed changes, any unexpected behavior, and lessons learned.
 - **E4:** Close the research loop with an existing `dense_trace.csv` or a small, tested `partial_bnn` integration; no new GPU training required.
 
 ## Remaining reproducibility and deliverables checklist
@@ -72,7 +74,7 @@ For N=1,000 and phi=0.99, the median ratio to the finite-N reference decreases f
 - [x] E0 implementation and locally reported passing tests.
 - [x] E1 implementation and locally reported passing tests.
 - [x] E1 R=500 summary, figure and metadata committed.
-- [ ] E2 benchmark code, numerical checks, figures and results.
+- [x] E2 benchmark code, numerical checks, figures and results committed.
 - [ ] E3 segmentation/`diagnose()` and dose–response experiment.
 - [ ] E4 verified research application or integration.
 - [ ] CPU-only `examples/demo.ipynb`.

@@ -1,0 +1,6 @@
+scope,cycle,phase,n,mean,std,lag1_acf,ess,warning
+per_cycle,0.0,sampling,500,-2.956390919446676,1.1319560040950827,0.3904891258839896,245.21996054586583,Within-segment ESS is descriptive; stationarity not established
+per_cycle,1.0,sampling,500,-0.9844207092231666,1.0670480484167473,0.31131824976281425,260.04582567934114,Within-segment ESS is descriptive; stationarity not established
+per_cycle,2.0,sampling,500,0.8556787568659909,1.0101175517329142,0.3040667922189226,247.3089291535286,Within-segment ESS is descriptive; stationarity not established
+per_cycle,3.0,sampling,500,2.8869315799038833,1.0280130448191513,0.2689283586615796,284.4837193648057,Within-segment ESS is descriptive; stationarity not established
+pooled,,sampling,2000,-0.04955032297499201,2.4115936000277234,0.8675387597347493,3.7151813954402946,Descriptive pseudo-ESS only: pooled phases/cycles may be nonstationary

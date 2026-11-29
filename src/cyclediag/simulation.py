@@ -42,3 +42,42 @@ def ess_ar1_mc(paths, phi):
         raise ValueError("paths must have shape (R,N) with R>=2")
     sigma2=1.0/(1.0-phi**2)
     return float(sigma2/np.var(np.mean(paths,axis=1),ddof=1))
+
+
+def simulate_cycle_panel(n_rep=50, n_cycles=4, cycle_length=500,
+                         phi=0.3, seed=2026):
+    """Generate paired zero-mean stationary AR(1) sampling segments.
+
+    Returns an array of shape (n_rep, n_cycles, cycle_length).
+    All experimental delta levels should reuse the *same* base array.
+    This is a synthetic diagnostic example, not a cSG-MCMC sampler.
+    """
+    if isinstance(n_cycles, (bool, np.bool_)) or not isinstance(n_cycles, (int, np.integer)) or n_cycles < 2:
+        raise ValueError("n_cycles must be an integer >= 2")
+    if isinstance(cycle_length, (bool, np.bool_)) or not isinstance(cycle_length, (int, np.integer)) or cycle_length < 20:
+        raise ValueError("cycle_length must be an integer >= 20")
+    flat = simulate_ar1_batch(
+        n=cycle_length, phi=phi, n_rep=n_rep * n_cycles, seed=seed
+    )
+    return flat.reshape(n_rep, n_cycles, cycle_length)
+
+
+def between_cycle_variance_share(segments):
+    """Between / total population variance for equal-length cycle segments.
+
+    For a 2-D array (cycles, steps):
+    Var(all samples) = mean(Var(within each cycle)) + Var(cycle means).
+    Return (between_share, within_var, between_var, total_var).
+    Finite-sample between variance is not exactly zero at delta=0.
+    """
+    values = np.asarray(segments, dtype=float)
+    if values.ndim != 2 or values.shape[0] < 2 or values.shape[1] < 2:
+        raise ValueError("segments must have shape (cycles>=2, steps>=2)")
+    if not np.all(np.isfinite(values)):
+        raise ValueError("segments must contain finite numbers")
+    within = float(np.mean(np.var(values, axis=1, ddof=0)))
+    between = float(np.var(np.mean(values, axis=1), ddof=0))
+    total = float(np.var(values, ddof=0))
+    if total <= 0:
+        return float("nan"), within, between, total
+    return between / total, within, between, total

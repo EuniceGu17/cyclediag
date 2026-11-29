@@ -5,7 +5,7 @@ STATS 607 Advanced Statistical Computing — final project
 
 CycleDiag is a lightweight, CPU-friendly Python toolkit for investigating autocorrelation (ACF) and effective sample size (ESS) calculations motivated by inconsistent implementations in [EuniceGu17/partial_bnn](https://github.com/EuniceGu17/partial_bnn). The work evaluates statistical estimation conventions and computational efficiency; it does **not** introduce a new MCMC sampler or provide a convergence guarantee.
 
-> **Status (November 28, 2026):** E0 numerical ACF implementation and E1 ESS simulation are completed; all 24 E0+E1 tests reportedly passed locally. The E1 **R=500** experiment is documented by committed [summary](docs/e1_ess_summary.csv), [metadata](docs/e1_run_metadata.json), and [figure](docs/e1_ess_ratio_vs_phi.png). E2 is the next implementation milestone. E3 cycle-aware analysis, E4 research-loop integration, and the self-contained demo remain future work.
+> **Status (November 28, 2026):** E0 numerical ACF, E1 stationary-AR(1) ESS comparison (R=500), and E2 ACF benchmarks (seven repetitions) are completed and committed. The E0–E2 `make test` suite passed locally (30 test cases, as reported on November 28); no GitHub CI run is available. E3 source and tests are supplied by the current drop-in patch; the E3 **full experiment is not yet reported**. E4 research integration and the self-contained notebook demo remain unfinished.
 
 ## Research questions
 
@@ -52,9 +52,11 @@ print("Geyer ESS (full candidate ACF):", ess_geyer(x))
 | `src/cyclediag/ess.py` | Single-chain Geyer-style ESS estimator |
 | `src/cyclediag/simulation.py` | Vectorized stationary AR(1), analytic/Monte Carlo ESS references |
 | `experiments/e1_ess_comparison.py` | E1 AR(1) simulation, summary and figure |
-| `tests/` | E0/E1 numerical, regression, input validation and simulation tests |
+| `experiments/e2_acf_benchmark.py` | E2 direct/FFT/SciPy timing and numerical validation |
+| `tests/test_e2_benchmark.py` | SciPy ACF agreement and benchmark-output validation |
+| `tests/` | E0/E1/E2 numerical, regression, input validation and simulation tests |
 
-E2 will add `experiments/e2_acf_benchmark.py` and `tests/test_e2_benchmark.py`. E3 will fill the currently placeholder modules for cycle analysis and a high-level `diagnose()` interface.
+The E3 patch fills `segmentation.py` and `diagnostics.py`, extends `simulation.py`, and exports a high-level `diagnose()` interface. E3 experiment outputs remain pending until you run it locally.
 
 ## Testing
 
@@ -64,7 +66,7 @@ make test
 python -m pytest -v
 ```
 
-**Current local-reported checkpoint:** 24 E0/E1 tests passed. The repository does not yet have CI verification; re-run tests in your own environment.
+**Current local-reported checkpoint:** E0–E2 `make test` passed (30 tests based on the committed test files). The repository does not yet have CI verification; re-run tests in your own environment.
 
 ## E1 — ESS estimation comparison (completed)
 
@@ -116,39 +118,54 @@ make e1-full   # R=500; overwrites E1 outputs with the final configuration
 
 `results/` is ignored by Git. The `docs/` folder retains a small, version-controlled E1 figure, summary CSV and metadata JSON. Raw E1 estimates and the Monte Carlo reference CSV are regenerated locally by the script.
 
-## E2 — ACF performance benchmarking (next milestone)
+## E2 — ACF performance benchmarking (completed)
 
-**Goal:** benchmark algorithms that compute the **same statistical quantity**. Always check numerical equality before timing. There are two *separate* comparisons:
+E2 compares *the same centered, fixed-N-normalized ACF* under different computational methods. It includes a full-lag three-way benchmark (direct NumPy `np.dot`, custom zero-padded FFT, SciPy `correlate(method="auto")`) and a limited-lag direct-vs-FFT benchmark.
 
-1. **Full lag:** custom direct `np.dot`, custom zero-padded NumPy FFT, and centered/normalized `scipy.signal.correlate(method="auto")`; `N={512,2048,4096,8192}`, `max_lag=N-1`.
-2. **Limited lag:** custom direct and custom FFT at `L={10,50,floor(sqrt(N)),N-1}` (deduplicated). The SciPy `mode="full"` API computes all lags before slicing, so it is *not* represented as a limited-lag method.
+[Full-lag figure](docs/e2_acf_full_lag_runtime.png) · [Limited-lag figure](docs/e2_acf_limited_lag_runtime.png) · [Timing summary](docs/e2_speedup_summary.csv) · [Run metadata](docs/e2_run_metadata.json)
 
-After installing the E2 patch:
+![E2 full-lag ACF runtime](docs/e2_acf_full_lag_runtime.png)
+
+**Measured full-lag results (median of 7 runs on the recorded Mac ARM64 environment):**
+
+| Trace length N | Direct (ms) | FFT (ms) | Direct / FFT |
+| ---: | ---: | ---: | ---: |
+| 512 | 0.2613 | 0.0185 | 14.15x |
+| 2,048 | 1.4101 | 0.0362 | 38.90x |
+| 4,096 | 3.6918 | 0.0716 | 51.54x |
+| 8,192 | 9.8136 | 0.1316 | **74.58x** |
+
+For *only ten lags*, direct/FFT ratios are **0.65x, 0.57x, 0.40x, 0.29x** at increasing N: here **direct is faster**. Direct computation costs `O(N L)` for `L` requested lags, while the current FFT always performs a padded transform; full-lag costs scale approximately as `O(N^2)` versus `O(N log N)`.
+
+![E2 limited-lag ACF trade-off](docs/e2_acf_limited_lag_runtime.png)
+
+Benchmark protocol: seed `2026`, 2 warm-ups, 7 timed repetitions, numerical agreement checked before timing; timings include function-call and validation overhead but exclude generating inputs, plotting, file I/O and imports. The reported CPU, operating system and library versions are recorded in the linked metadata. Speedups are **machine- and workload-dependent**. SciPy's full-correlation API is a mature third-party reference; it was not described as a specialized limited-lag algorithm. No ESS accuracy claim is made from speed data.
+
+To reproduce:
 
 ```bash
 make test
-make e2-pilot      # quick, N=256/1024, 3 timed repeats
-make e2-full       # N=512/2048/4096/8192, >=7 timed repeats
-# make benchmark   # same as make e2-full
+make e2-full
 ```
 
-The benchmark records median runtime, IQR, max numerical difference, seed, hardware architecture and package versions. Data generation, file I/O and plots are excluded from timed kernels.
+The commands write generated artifacts to ignored `results/`; the small verified figure/metadata/summary snapshots are committed under `docs/`.
 
-The required E2 outputs (not yet measured in this repository) are:
+## E3 — Cycle-aware synthetic dose–response (next milestone)
 
-```text
-results/figures/acf_full_lag_runtime.png
-results/figures/acf_limited_lag_runtime.png
-results/tables/e2_benchmark_results.csv
-results/tables/e2_speedup_summary.csv
-results/tables/e2_run_metadata.json
+Hold four within-cycle AR(1) sampling segments fixed and shift their means by `delta * [-3, -1, 1, 3]` for `delta in {0, 0.25, 0.5, 1}`. Compare the **descriptive pooled pseudo-ESS**, within-cycle ESS, and between-cycle share of total variance. The same underlying residual paths are used at every delta level; hence a change in pooled results is not caused by generating fresh stochastic paths.
+
+This is an **illustrative synthetic diagnostic experiment**, **not** a cSG-MCMC sampler or a convergence test. The included E3 patch provides `segment_cycles()`, `diagnose()`, unit tests, and `experiments/e3_cycle_dose_response.py`. Run:
+
+```bash
+make test
+make e3-pilot
+make e3-full
 ```
 
-**Do not report a speedup before the MacBook run.** After E2, copy only verified figures, summary and metadata into `docs/` and record empirical results in `REFLECTION.md`.
+Do not label E3 as completed or report E3 speed/ESS results until running these commands in your own repository.
 
 ## Remaining steps
 
-- **E3:** cycle-aware dose–response using `mu_c = delta * [-3,-1,1,3]` and `delta={0,0.25,0.5,1}` while holding within-cycle AR(1) fluctuations fixed. Clearly label pooled ESS on mean-shifted, nonstationary sequences as *descriptive pseudo-ESS*.
 - **E4:** demonstrate a lightweight return to actual Partial BNN research: an already saved `dense_trace.csv` **or** a small, tested integration in `partial_bnn`.
 - **Final:** `diagnose()` API, CPU-only notebook demo, 1–3 page final report and 5-minute presentation.
 

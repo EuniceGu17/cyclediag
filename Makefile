@@ -25,3 +25,11 @@ benchmark: e2-full
 clean:
 	rm -rf results/figures results/tables
 	mkdir -p results/figures results/tables
+
+.PHONY: e3-pilot e3-full
+
+e3-pilot:
+	$(PYTHON) experiments/e3_cycle_dose_response.py --quick
+
+e3-full:
+	$(PYTHON) experiments/e3_cycle_dose_response.py --reps 50 --cycle-length 500 --phi 0.3
