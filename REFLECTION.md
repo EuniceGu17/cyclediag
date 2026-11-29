@@ -64,10 +64,21 @@ For N=1,000 and phi=0.99, the median ratio to the finite-N reference decreases f
 - **Limitations:** The timings depend on Mac ARM64 hardware, NumPy/SciPy versions, machine load and function overhead. E2 measures *computational efficiency*, not statistical improvement of ESS estimates.
 - **Lesson learned:** A good optimization study should include workloads where the optimization loses; otherwise a claimed speedup might merely reflect selective benchmarking.
 
-## E3 (implementation patch ready; experiment pending) and E4 (not yet implemented)
+### November 28, 2026 — E3: Completed cycle-aware dose–response experiment
 
-- **E3 (next):** Synthetic cycle-aware dose–response with `mu_c = delta * [-3,-1,1,3]`, `delta={0,0.25,0.5,1}`, preserving within-cycle residual paths. Report between-cycle variance share, pooled descriptive pseudo-ESS and per-cycle ESS without claiming validity as a global ESS. To record after running: test count, settings, plotted medians/IQRs, observed changes, any unexpected behavior, and lessons learned.
-- **E4:** Close the research loop with an existing `dense_trace.csv` or a small, tested `partial_bnn` integration; no new GPU training required.
+- **Implementation:** Added `segment_cycles()` for contiguous metadata-based extraction, `diagnose()` for DataFrame summaries, and a synthetic paired experiment that shifts four AR(1) segment means by `delta * [-3, -1, 1, 3]` while reusing the same residual paths.
+- **Validation:** The developer reports the full E0–E3 `make test` suite passing locally (41 tests). The committed [E3 metadata](docs/e3_run_metadata.json) confirms `R=50`, `phi=0.3`, 4 cycles of 500 observations, and seed 2026. Each of the four dose settings has 50 valid results in the [summary](docs/e3_summary.csv).
+- **Measured findings (medians):** As `delta` increased from `0` to `0.25`, `0.5`, and `1`, the empirical between-cycle variance share changed from **0.0021** to **0.2242**, **0.5345**, and **0.8206**; the pooled descriptive pseudo-ESS ratio to the paired `delta=0` baseline changed from **1.0000** to **0.01610**, **0.00539**, and **0.00339**. The median within-cycle ESS ratio remained **1.0000** at all doses.
+- **Interpretation:** The residual trajectories are identical at every dose. Adding a constant to a segment cannot change its within-segment centered ACF, so the invariant within-cycle ESS serves as a correctness check. The dramatically changed pooled pseudo-ESS arises from the segment-mean structure and concatenation, not a change in the within-segment AR(1) dependence.
+- **Statistical limitation:** When cycle means differ, the pooled sequence is not a single stationary chain and the pooled ESS-like output is **not** a valid inferential global ESS or a convergence certificate. These effects were deliberately constructed as a stress test; they are not observations of actual cSG-MCMC mixing.
+- **Lessons learned:** (1) Paired simulations isolate the intended factor more cleanly than independently regenerating noise at every dose. (2) Diagnostic values depend on how samples are grouped and interpreted, not only on the numerical estimator. (3) Labeling pooled results as pseudo-ESS prevents a precise-looking but misleading conclusion. (4) A high-level API is valuable when it exposes metadata and limitations rather than hiding them.
+
+## E4 — Next planned step: actual research application
+
+- Apply `diagnose()` and the ESS comparison to an **existing real** final-cycle `dense_trace.csv` from `partial_bnn`, if accessible; otherwise make a tested and documented integration back into the original research code.
+- The original recorder writes only the **sampling phase of the final cycle** and records `cycle_phase` as a *numeric cycle position*. The real-data adapter must respect this actual schema and must not claim a multi-cycle analysis.
+- Once genuinely run, record the trace source/selection, number of saved observations, observed legacy/full estimates, figures, environment details, any warnings, and whether the research repository actually changed.
+- Do not confuse tests on a *synthetic CSV fixture* with results on actual research traces.
 
 ## Remaining reproducibility and deliverables checklist
 
@@ -75,7 +86,7 @@ For N=1,000 and phi=0.99, the median ratio to the finite-N reference decreases f
 - [x] E1 implementation and locally reported passing tests.
 - [x] E1 R=500 summary, figure and metadata committed.
 - [x] E2 benchmark code, numerical checks, figures and results committed.
-- [ ] E3 segmentation/`diagnose()` and dose–response experiment.
+- [x] E3 segmentation/`diagnose()` and R=50 dose–response summary, figures and metadata committed.
 - [ ] E4 verified research application or integration.
 - [ ] CPU-only `examples/demo.ipynb`.
 - [ ] Pin/test final dependency versions in a clean environment.

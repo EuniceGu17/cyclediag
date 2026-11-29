@@ -1,0 +1,24 @@
+{
+  "source_filename": "cyclediag_real_dense_trace.csv",
+  "source_sha256": "1b808e450820d7bf3ce0b3009f7bfb04b3342d0d8e46079b9492e097064abe4e",
+  "n_saved_observations": 1955,
+  "cycle_index": 3,
+  "selected_parameter_traces": [
+    "conv1.weight::entry[0]",
+    "conv1.weight::entry[864]",
+    "conv1.weight::entry[1727]",
+    "layer1.0.conv1.weight::entry[0]",
+    "layer1.0.conv1.weight::entry[18432]",
+    "layer1.0.conv1.weight::entry[36863]",
+    "layer2.0.conv1.weight::entry[0]",
+    "layer2.0.conv1.weight::entry[36864]"
+  ],
+  "python": "3.11.9",
+  "platform": "macOS-15.7.4-arm64-arm-64bit",
+  "numpy": "2.4.6",
+  "pandas": "3.1.1",
+  "scipy": "1.17.1",
+  "phase_assumption": "Original recorder logs final cycle sampling phase only; cycle_phase column is numeric cycle position",
+  "interpretation": "Descriptive ESS estimates on saved thinned sampling-phase observations; not a convergence claim",
+  "raw_csv_committed": false
+}

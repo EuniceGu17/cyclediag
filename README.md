@@ -5,7 +5,7 @@ STATS 607 Advanced Statistical Computing — final project
 
 CycleDiag is a lightweight, CPU-friendly Python toolkit for investigating autocorrelation (ACF) and effective sample size (ESS) calculations motivated by inconsistent implementations in [EuniceGu17/partial_bnn](https://github.com/EuniceGu17/partial_bnn). The work evaluates statistical estimation conventions and computational efficiency; it does **not** introduce a new MCMC sampler or provide a convergence guarantee.
 
-> **Status (November 28, 2026):** E0 numerical ACF, E1 stationary-AR(1) ESS comparison (R=500), and E2 ACF benchmarks (seven repetitions) are completed and committed. The E0–E2 `make test` suite passed locally (30 test cases, as reported on November 28); no GitHub CI run is available. E3 source and tests are supplied by the current drop-in patch; the E3 **full experiment is not yet reported**. E4 research integration and the self-contained notebook demo remain unfinished.
+> **Status (November 28, 2026):** E0 ACF correctness, E1 ESS Monte Carlo comparisons (R=500), E2 benchmark (7 timed repetitions), and E3 paired cycle-mean-shift dose-response (R=50) are implemented with reproducible summaries and figures under `docs/`. The developer reports all E0–E3 tests passing locally (41 test cases based on committed tests). No CI verification is available. **E4 research application and the self-contained demo are next.**
 
 ## Research questions
 
@@ -54,9 +54,13 @@ print("Geyer ESS (full candidate ACF):", ess_geyer(x))
 | `experiments/e1_ess_comparison.py` | E1 AR(1) simulation, summary and figure |
 | `experiments/e2_acf_benchmark.py` | E2 direct/FFT/SciPy timing and numerical validation |
 | `tests/test_e2_benchmark.py` | SciPy ACF agreement and benchmark-output validation |
-| `tests/` | E0/E1/E2 numerical, regression, input validation and simulation tests |
+| `src/cyclediag/segmentation.py` | Metadata-aware, contiguous cycle/phase extraction |
+| `src/cyclediag/diagnostics.py` | High-level `diagnose()` DataFrame summary |
+| `experiments/e3_cycle_dose_response.py` | Paired AR(1) mean-shift experiment and diagnostic plots |
+| `tests/test_segmentation.py`, `tests/test_diagnostics.py`, `tests/test_e3_experiment.py` | E3 segmentation, invariance, and end-to-end checks |
+| `tests/` | E0–E3 numerical, regression, validation and simulation tests |
 
-The E3 patch fills `segmentation.py` and `diagnostics.py`, extends `simulation.py`, and exports a high-level `diagnose()` interface. E3 experiment outputs remain pending until you run it locally.
+E4 adds a separate, optional-data analysis entry point without changing the validated E0–E3 calculations.
 
 ## Testing
 
@@ -66,7 +70,7 @@ make test
 python -m pytest -v
 ```
 
-**Current local-reported checkpoint:** E0–E2 `make test` passed (30 tests based on the committed test files). The repository does not yet have CI verification; re-run tests in your own environment.
+**Current local-reported checkpoint:** E0–E3 `make test` passed (41 tests based on the committed test files). The repository does not yet have CI verification; re-run tests in your own environment.
 
 ## E1 — ESS estimation comparison (completed)
 
@@ -150,24 +154,75 @@ make e2-full
 
 The commands write generated artifacts to ignored `results/`; the small verified figure/metadata/summary snapshots are committed under `docs/`.
 
-## E3 — Cycle-aware synthetic dose–response (next milestone)
+## E3 — Cycle-aware synthetic dose–response (completed)
 
-Hold four within-cycle AR(1) sampling segments fixed and shift their means by `delta * [-3, -1, 1, 3]` for `delta in {0, 0.25, 0.5, 1}`. Compare the **descriptive pooled pseudo-ESS**, within-cycle ESS, and between-cycle share of total variance. The same underlying residual paths are used at every delta level; hence a change in pooled results is not caused by generating fresh stochastic paths.
+The experiment holds four equal-length stationary AR(1) residual segments fixed within each replication and shifts cycle means via
 
-This is an **illustrative synthetic diagnostic experiment**, **not** a cSG-MCMC sampler or a convergence test. The included E3 patch provides `segment_cycles()`, `diagnose()`, unit tests, and `experiments/e3_cycle_dose_response.py`. Run:
+$$
+X_{c,t}^{(\delta)}=Z_{c,t}+\delta a_c,\qquad
+(a_1,a_2,a_3,a_4)=(-3,-1,1,3),
+\quad\delta\in\{0,0.25,0.5,1\}.
+$$
 
-```bash
-make test
-make e3-pilot
-make e3-full
+**Final configuration:** 50 paired replications, 4 sampling-labeled segments of 500 observations, `phi=0.3`, master seed `2026`. Input segments are synthetic AR(1) data; this experiment **does not** simulate an actual cyclical SG-MCMC sampler.
+
+[Main figure](docs/e3_dose_response.png) · [Example traces](docs/e3_trace_example.png) · [Summary CSV](docs/e3_summary.csv) · [Metadata](docs/e3_run_metadata.json) · [Example `diagnose()` output](docs/e3_diagnostic_example.csv)
+
+![E3 paired mean-shift dose–response](docs/e3_dose_response.png)
+
+**Observed medians across 50 paired replications:**
+
+| Mean shift δ | Between-cycle variance share | Pooled pseudo-ESS / paired δ=0 | Median within-cycle ESS / paired δ=0 |
+| ---: | ---: | ---: | ---: |
+| 0 | 0.0021 | 1.0000 | 1.0000 |
+| 0.25 | 0.2242 | 0.01610 | 1.0000 |
+| 0.5 | 0.5345 | 0.00539 | 1.0000 |
+| 1 | 0.8206 | 0.00339 | 1.0000 |
+
+The pooled **descriptive pseudo-ESS** falls sharply as the relative between-cycle variance increases, even though the same AR(1) fluctuations are reused for all dose levels. Within-cycle ESS is unchanged because constant mean shifts do not change centered autocorrelations. This is a controlled illustration of a *diagnostic interpretation issue*, not a global ESS or convergence result. The shape and magnitude of the curve depend on the chosen segment structure and ordering; this is not a universal calibration curve.
+
+**High-level API** (`diagnose`) produces one row per selected segment and an optional pooled row, including sample count, mean, standard deviation, lag-1 ACF, ESS and an interpretive warning:
+
+```python
+import numpy as np
+import pandas as pd
+from cyclediag import diagnose
+
+x = np.random.default_rng(2026).normal(size=100)
+metadata = pd.DataFrame({"cycle": np.repeat([0, 1], 50), "phase": ["sampling"] * 100})
+print(diagnose(x, meta=metadata, include_pooled=True))
 ```
 
-Do not label E3 as completed or report E3 speed/ESS results until running these commands in your own repository.
+Reproduction commands:
+
+```bash
+make e3-pilot  # R=6; overwrites local E3 outputs
+make e3-full   # R=50; produces final E3 results
+```
+
+## E4 — Application to real Partial BNN traces (next milestone)
+
+**Goal:** close the loop to the research code that motivated CycleDiag. The validated E0–E3 synthetic experiments do not, by themselves, demonstrate a real research integration.
+
+The independent E4 adapter, `experiments/e4_real_trace.py`, is designed for **an existing** `final_cycle_diagnostics/dense_trace.csv` generated by `partial_bnn/experiments/cifar_csgmcmc_dense_diagnostics.py`. It uses the high-level `diagnose()` API and compares the original legacy ESS conventions with capped/full Geyer estimates without loading a model or rerunning training.
+
+- The original recorder emits only the **final cycle's sampling phase**; E4 must not claim that one file covers multiple cycles.
+- The CSV column `cycle_phase` is a **numeric cycle position**, not the string `sampling`. The adapter constructs the phase label from the known recorder behavior.
+- ESS results describe the *saved sampling-phase observations*, which may be thinned and time-inhomogeneous; they are not convergence evidence.
+- Real raw traces are **not required to be uploaded to the repository**. Publish only reviewed summary figures/metadata if appropriate.
+
+After adding the E4 adapter, run:
+
+```bash
+python experiments/e4_real_trace.py --trace-csv /actual/path/to/dense_trace.csv --out-dir results/e4
+```
+
+If no saved trace is available, a small tested integration into `partial_bnn` is the fallback research-loop deliverable; a synthetic fixture test alone does **not** count as real-data validation.
 
 ## Remaining steps
 
-- **E4:** demonstrate a lightweight return to actual Partial BNN research: an already saved `dense_trace.csv` **or** a small, tested integration in `partial_bnn`.
-- **Final:** `diagnose()` API, CPU-only notebook demo, 1–3 page final report and 5-minute presentation.
+- **E4:** run the analysis on actual saved Partial BNN traces *or* make a regression-tested research-repo integration.
+- **Final:** create CPU-only `examples/demo.ipynb`, document its execution, perform a clean-environment validation, and finish the 1–3 page report and five-minute presentation.
 
 ## Statistical and software limitations
 

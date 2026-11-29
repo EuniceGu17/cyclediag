@@ -33,3 +33,9 @@ e3-pilot:
 
 e3-full:
 	$(PYTHON) experiments/e3_cycle_dose_response.py --reps 50 --cycle-length 500 --phi 0.3
+
+.PHONY: e4-real
+# Run: make e4-real TRACE_CSV=/absolute/path/to/dense_trace.csv
+e4-real:
+	@test -n "$(TRACE_CSV)" || (echo "Provide TRACE_CSV=/actual/path/to/dense_trace.csv"; exit 2)
+	$(PYTHON) experiments/e4_real_trace.py --trace-csv "$(TRACE_CSV)" --out-dir results/e4
