@@ -39,3 +39,11 @@ e3-full:
 e4-real:
 	@test -n "$(TRACE_CSV)" || (echo "Provide TRACE_CSV=/actual/path/to/dense_trace.csv"; exit 2)
 	$(PYTHON) experiments/e4_real_trace.py --trace-csv "$(TRACE_CSV)" --out-dir results/e4
+
+.PHONY: demo
+
+demo:
+	mkdir -p results
+	$(PYTHON) -m jupyter nbconvert --to notebook --execute examples/demo.ipynb \
+		--output demo_executed.ipynb --output-dir results \
+		--ExecutePreprocessor.timeout=600

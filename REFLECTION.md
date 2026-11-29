@@ -73,24 +73,29 @@ For N=1,000 and phi=0.99, the median ratio to the finite-N reference decreases f
 - **Statistical limitation:** When cycle means differ, the pooled sequence is not a single stationary chain and the pooled ESS-like output is **not** a valid inferential global ESS or a convergence certificate. These effects were deliberately constructed as a stress test; they are not observations of actual cSG-MCMC mixing.
 - **Lessons learned:** (1) Paired simulations isolate the intended factor more cleanly than independently regenerating noise at every dose. (2) Diagnostic values depend on how samples are grouped and interpreted, not only on the numerical estimator. (3) Labeling pooled results as pseudo-ESS prevents a precise-looking but misleading conclusion. (4) A high-level API is valuable when it exposes metadata and limitations rather than hiding them.
 
-## E4 — Next planned step: actual research application
+## November 29, 2026 — E4: Application to an existing Partial BNN trace
 
-- Apply `diagnose()` and the ESS comparison to an **existing real** final-cycle `dense_trace.csv` from `partial_bnn`, if accessible; otherwise make a tested and documented integration back into the original research code.
-- The original recorder writes only the **sampling phase of the final cycle** and records `cycle_phase` as a *numeric cycle position*. The real-data adapter must respect this actual schema and must not claim a multi-cycle analysis.
-- Once genuinely run, record the trace source/selection, number of saved observations, observed legacy/full estimates, figures, environment details, any warnings, and whether the research repository actually changed.
-- Do not confuse tests on a *synthetic CSV fixture* with results on actual research traces.
+**Research connection:** The stored research result comes from an existing CIFAR-100 / ResNet34 cSG-MCMC run, with the original output location reported as `outputs/cifar100_csgmcmc_ResNet34_dense_diag/final_cycle_diagnostics/dense_trace.csv`. The E4 run metadata refers to a local copied input named `cyclediag_real_dense_trace.csv`; its SHA-256 is `1b808e450820d7bf3ce0b3009f7bfb04b3342d0d8e46079b9492e097064abe4e`. Raw training output was not committed to the CycleDiag repo.
+
+- **Implementation:** Added `experiments/e4_real_trace.py` using the existing `diagnose()` API plus four ESS methods. The adapter validates recorded `global_step` and `cycle_index`, selects parameter-statistic columns, and writes summary CSV, plots and run metadata; it requires no model weights, CUDA, CIFAR download or new training.
+- **Source-schema insight:** The actual recorder stores only the final cycle's sampling phase and uses a numeric `cycle_phase` position, not a categorical `sampling` label. This code constructs a phase label based on recorder behavior and refuses a multi-cycle CSV rather than silently mislabeling it.
+- **Validation:** Six new E4 tests check the adapter and synthetic CSV fixture, and the developer reports the complete `make test` suite passing locally (47 tests). Separately, the committed `docs/e4_real_trace_summary.csv` and `docs/e4_run_metadata.json` are evidence of an actual saved research-trace analysis, not merely the synthetic fixture.
+- **Observed data:** **1,955** saved observations, **cycle index 3**, and **eight** selected parameter-entry traces. Lag-1 sample ACF ranges from **0.9884 to 0.9976**. Legacy Dense ESS ranges from **23.21 to 27.27**; Geyer Full ESS ranges from **3.48 to 14.92**. All eight selected entries produced lower Geyer Full values. The median paired relative decrease from legacy Dense ESS to Geyer Full ESS is approximately **73.5%**.
+- **Examples:** `conv1.weight::entry[0]` has lag-1 ACF **0.9976**, legacy Dense ESS **23.21**, and Geyer Full ESS **3.51**. `layer1.0.conv1.weight::entry[36863]` has lag-1 ACF **0.9884**, legacy Dense ESS **27.27**, and Geyer Full ESS **14.92**.
+- **Interpretation:** E4 establishes practical reuse of CycleDiag on saved real Partial BNN parameter traces and reveals substantial numerical disagreement among ESS conventions. Because no true ESS is known and the saved sampling-phase path may be time-varying, **none of these estimates proves convergence or estimator correctness**. The data include just one final-cycle phase and cannot support a real multi-cycle inference claim.
+- **Lessons learned:** (1) Research integration requires matching the original recorder's metadata semantics, not assuming generic cycle labels. (2) A reusable diagnostic package can analyze research output without coupling itself to GPU training infrastructure. (3) E1 and E4 answer complementary questions: E1 evaluates accuracy under a controlled theory-based model; E4 demonstrates practical relevance but cannot establish ground-truth ESS. (4) File hashing and output metadata make results traceable without publishing raw research data.
 
 ## Remaining reproducibility and deliverables checklist
 
 - [x] E0 implementation and locally reported passing tests.
-- [x] E1 implementation and locally reported passing tests.
 - [x] E1 R=500 summary, figure and metadata committed.
 - [x] E2 benchmark code, numerical checks, figures and results committed.
-- [x] E3 segmentation/`diagnose()` and R=50 dose–response summary, figures and metadata committed.
-- [ ] E4 verified research application or integration.
-- [ ] CPU-only `examples/demo.ipynb`.
-- [ ] Pin/test final dependency versions in a clean environment.
-- [ ] 5-minute presentation and 1–3 page final report.
+- [x] E3 segmentation/`diagnose()` and R=50 dose–response outputs committed.
+- [x] E4 saved real-trace summary, figure, metadata and adapter committed.
+- [ ] Verify the original `dense_trace.csv` SHA-256 against E4 metadata when the original file is available.
+- [ ] Execute and validate the CPU-only `examples/demo.ipynb` in a fresh environment; record actual runtime.
+- [ ] Pin/test final dependency versions in a clean environment and confirm all tests.
+- [ ] Prepare the five-minute presentation and 1–3 page final report.
 
 ## Real issue log template
 
